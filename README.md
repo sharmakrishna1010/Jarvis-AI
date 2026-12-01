@@ -1,6 +1,6 @@
 # J.A.R.V.I.S. - Intelligent AI Desktop Assistant
 
-An advanced, modular, and voice-activated AI desktop assistant built with Python. J.A.R.V.I.S. operates as an active agent, utilizing a Tool Registry pattern to intelligently route actions, manage files, and bootstrap development projects. It features a resilient four-step Multi-Brain LLM fallback architecture (Gemini 3.5 Flash → Mistral → Gemini 3.5 Flash-Lite → OpenRouter), a fully dynamic ChromaDB-backed memory and preference system, live news fetching, media playback control, and local GPU-accelerated Kokoro-82M text-to-speech for zero-latency, human-like voice responses.
+An advanced, modular, and voice-activated AI desktop assistant built with Python. J.A.R.V.I.S. operates as an active agent, utilizing a Tool Registry pattern to intelligently route actions, manage files, and bootstrap development projects. It features a resilient four-step Multi-Brain LLM fallback architecture (Gemini 3.5 Flash → Mistral → Gemini 3.5 Flash-Lite → OpenRouter), a fully dynamic ChromaDB-backed memory and preference system, live news fetching, media playback control, and local GPU-accelerated Kokoro-82M text-to-speech for fast, human-like voice responses (about 12x faster than CPU on an RTX 3050 laptop GPU, see [Benchmarks](#benchmarks)).
 
 ## Features
 * **Multi-Brain Fallback System:** A four-step reasoning cascade for maximum uptime against rate limits and outages:
@@ -29,9 +29,43 @@ An advanced, modular, and voice-activated AI desktop assistant built with Python
   * *Night Mode:* Type your commands, but J.A.R.V.I.S. replies audibly through your headphones.
   * *Silent Mode:* Pure text input/output for quiet environments.
 * **Scalable Tool Registry:** Built on an extensible dispatcher pattern. `TOOL_REGISTRY` maps action tags directly to isolated tool functions, and `SPEAK_RESULT_ACTIONS` is derived dynamically from its keys — adding a new tool never requires touching the dispatch logic by hand.
-* **Local GPU-Accelerated Voice:** Uses Kokoro-82M running locally on PyTorch/CUDA (configured with a crisp British dialect) for incredibly fast and realistic voice synthesis.
+* **Local GPU-Accelerated Voice:** Uses Kokoro-82M running locally on PyTorch/CUDA (configured with a crisp British dialect) for fast and realistic voice synthesis. In the included benchmark, GPU generation was 12.5x faster than CPU.
 * **Built-in Developer Tools:** Natively understands how to bootstrap React, Next.js, Django, and Flutter apps in specified local directories via standard paths.
 * **Command Security Firewall:** Includes a strict blocklist to intercept and block destructive terminal operations.
+
+## Benchmarks
+
+### TTS: Kokoro-82M, CPU vs GPU
+
+| | |
+|---|---|
+| **GPU** | NVIDIA RTX 3050 Laptop GPU (4 GB VRAM) |
+| **CPU** | AMD Ryzen 5 7535HS |
+| **Model** | Kokoro-82M (`hexgrad/Kokoro-82M`), voice `af_heart` |
+| **Input** | One fixed sentence producing 7.62 s of audio |
+| **Method** | 1 warm-up run discarded, then median of 5 runs. `torch.cuda.synchronize()` is called before and after each GPU run so the timer is accurate. |
+
+| Device | Median generation time | Real-time factor (RTF) | Individual runs (s) |
+|--------|------------------------|------------------------|---------------------|
+| CPU    | 3.20 s                 | 0.419                  | 3.18, 3.14, 3.20, 3.30, 3.21 |
+| GPU (CUDA) | 0.25 s             | 0.033                  | 0.27, 0.26, 0.25, 0.25, 0.25 |
+
+**Result:** the GPU was **12.5x faster** than the CPU, a **92% reduction** in generation time.
+
+RTF is generation time divided by audio length, so lower is better and anything under 1.0 is faster than real time.
+
+**Notes and limits**
+* This measures TTS generation only. It does not include LLM response time, network calls, or audio playback.
+* Results are from one machine and one sentence. Expect different numbers on other hardware and longer text.
+* The GPU figure is a warm run. The first call after startup is slower because of model loading.
+
+**Reproduce it**
+
+With your virtual environment active:
+```powershell
+python benchmark_tts.py
+```
+The script prints the median time, audio length, RTF, and individual runs for both devices, followed by the speed-up.
 
 ## Prerequisites
 * **Python 3.12** (Highly recommended for package compatibility)
@@ -42,7 +76,7 @@ An advanced, modular, and voice-activated AI desktop assistant built with Python
 
 **1. Clone the repository**
 ```bash
-git clone https://github.com/yourusername/Jarvis-AI.git
+git clone https://github.com/sharmakrishna1010/Jarvis-AI.git
 cd Jarvis-AI
 ```
 
